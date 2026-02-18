@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dinámicas El Original - Sorteos Diarios</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-black': '#0a0a0a',
+                        'brand-dark': '#111111',
+                        'brand-gold': '#FFD700',
+                        'brand-gold-hover': '#FFC700',
+                        'nequi': '#6F00FF',
+                        'bancolombia': '#FDDA24',
+                        'paisita': '#E50914'
+                    },
+                    fontFamily: {
+                        'display': ['Bebas Neue', 'sans-serif'],
+                        'body': ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: white;
+            font-family: 'Inter', sans-serif;
+        }
+        .gold-gradient {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .number-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 6px;
+        }
+        @media (max-width: 640px) {
+            .number-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+        .number-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .number-card:hover:not(.sold) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+        }
+        .number-card.sold {
+            background: #1a1a1a;
+            color: #444;
+            cursor: not-allowed;
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+        .number-card.selected {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #000;
+            font-weight: bold;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+        .number-card.my-number {
+            border: 2px solid #FFD700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .neon-border {
+            box-shadow: 0 0 5px rgba(255, 215, 0, 0.3), inset 0 0 5px rgba(255, 215, 0, 0.1);
+        }
+        .prize-card {
+            background: linear-gradient(135deg, rgba(255,215,0,0.1) 0%, rgba(255,215,0,0.05) 100%);
+            border: 1px solid rgba(255,215,0,0.3);
+        }
+        .ranking-item {
+            transition: all 0.3s ease;
+        }
+        .ranking-item:hover {
+            background: rgba(255, 215, 0, 0.05);
+            transform: translateX(5px);
+        }
+        .pulse-gold {
+            animation: pulse-gold 2s infinite;
+        }
+        @keyframes pulse-gold {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.4); }
+            50% { box-shadow: 0 0 0 15px rgba(255, 215, 0, 0); }
+        }
+        .lottery-input {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #FFD700;
+            color: #FFD700;
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 4px;
+        }
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #FFD700;
+            animation: fall linear forwards;
+            z-index: 9999;
+        }
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); }
+        }
+        .winner-glow {
+            animation: winner-pulse 1.5s infinite;
+        }
+        @keyframes winner-pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.8); transform: scale(1.05); }
+            50% { box-shadow: 0 0 40px rgba(255, 215, 0, 1); transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 bg-brand-black/95 backdrop-blur-md border-b border-white/10">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center shadow-lg shadow-yellow-500/30">
+                    <i class="fas fa-trophy text-black text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-display text-3xl tracking-wider text-white leading-none">DINÁMICAS</h1>
+                    <span class="text-brand-gold text-xs font-bold tracking-widest">EL ORIGINAL</span>
+                </div>
+            </div>
+            <nav class="hidden md:flex gap-6 text-sm font-medium">
+                <a href="#sorteo" class="hover:text-brand-gold transition">Sorteo Hoy</a>
+                <a href="#ranking" class="hover:text-brand-gold transition">Ranking</a>
+                <a href="#ganadores" class="hover:text-brand-gold transition">Ganadores</a>
+                <button onclick="toggleAdmin()" class="text-gray-500 hover:text-white text-xs border border-gray-700 px-3 py-1 rounded">Admin</button>
+            </nav>
+            <button onclick="toggleMobileMenu()" class="md:hidden text-2xl text-brand-gold">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden py-12 md:py-16 bg-gradient-to-b from-purple-900/20 to-transparent">
+        <div class="container mx-auto px-4 relative z-10">
+            <div class="text-center max-w-4xl mx-auto">
+                <div class="inline-block px-4 py-1 rounded-full bg-brand-gold/10 border border-brand-gold/30 text-brand-gold text-sm font-bold mb-4 animate-pulse">
+                    <i class="fas fa-fire mr-2"></i>SORTEO ESTA NOCHE
+                </div>
+                <h2 class="font-display text-5xl md:text-7xl mb-2 leading-tight">
+                    TRIPLE <span class="gold-gradient">PREMIO</span> DIARIO
+                </h2>
+                <p class="text-gray-400 text-lg mb-8">Basado en la Lotería Paisita Noche (4 cifras). Tres ganadores cada día.</p>
+                
+                <!-- Prizes Display -->
+                <div class="grid md:grid-cols-3 gap-4 mb-8">
+                    <div class="prize-card rounded-2xl p-6 text-center relative overflow-hidden group">
+                        <div class="absolute inset-0 bg-gradient-to-t from-yellow-500/20 to-transparent opacity-0 group-hover:opacity-100 transition"></div>
+                        <div class="text-4xl mb-2">🥇</div>
+                        <div class="text-sm text-gray-400 mb-1">Últimas 2 cifras</div>
+                        <div class="font-display text-4xl text-brand-gold">$500.000</div>
+                        <div class="text-xs text-gray-500 mt-2">Primer Premio</div>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-6 text-center border border-blue-500/30">
+                        <div class="text-4xl mb-2">🥈</div>
+                        <div class="text-sm text-gray-400 mb-1">Primeras 2 cifras</div>
+                        <div class="font-display text-4xl text-blue-400">$75.000</div>
+                        <div class="text-xs text-gray-500 mt-2">Segundo Premio</div>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-6 text-center border border-purple-500/30">
+                        <div class="text-4xl mb-2">🥉</div>
+                        <div class="text-sm text-gray-400 mb-1">2 cifras del medio</div>
+                        <div class="font-display text-4xl text-purple-400">$75.000</div>
+                        <div class="text-xs text-gray-500 mt-2">Tercer Premio</div>
+                    </div>
+                </div>
+
+                <!-- Countdown -->
+                <div class="flex justify-center gap-4 mb-8">
+                    <div class="glass-panel rounded-lg p-3 text-center min-w-[80px]">
+                        <div class="text-3xl font-bold text-brand-gold font-display" id="hours">00</div>
+                        <div class="text-xs text-gray-400">HORAS</div>
+                    </div>
+                    <div class="glass-panel rounded-lg p-3 text-center min-w-[80px]">
+                        <div class="text-3xl font-bold text-brand-gold font-display" id="minutes">00</div>
+                        <div class="text-xs text-gray-400">MIN</div>
+                    </div>
+                    <div class="glass-panel rounded-lg p-3 text-center min-w-[80px]">
+                        <div class="text-3xl font-bold text-brand-gold font-display" id="seconds">00</div>
+                        <div class="text-xs text-gray-400">SEG</div>
+                    </div>
+                </div>
+
+                <div class="inline-block bg-gradient-to-r from-green-600 to-green-500 text-black font-bold px-6 py-3 rounded-full text-lg shadow-lg shadow-green-500/30">
+                    Valor del número: $10.000
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 pb-20" id="sorteo">
+        
+        <!-- Progress -->
+        <div class="max-w-2xl mx-auto mb-8">
+            <div class="flex justify-between text-sm mb-2">
+                <span class="text-gray-400">Disponibles: <span id="available-count" class="text-white font-bold">100</span></span>
+                <span class="text-gray-400">Vendidos: <span id="sold-count" class="text-brand-gold font-bold">0</span></span>
+            </div>
+            <div class="h-3 bg-gray-800 rounded-full overflow-hidden border border-white/10">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-brand-gold to-yellow-600 transition-all duration-500 relative" style="width: 0%">
+                    <div class="absolute inset-0 bg-white/20 animate-pulse"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            
+            <!-- Number Selection -->
+            <div class="lg:col-span-2">
+                <div class="glass-panel rounded-2xl p-6 border border-white/10">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-display text-2xl flex items-center gap-2">
+                            <i class="fas fa-th text-brand-gold"></i>
+                            SELECCIONA TUS NÚMEROS (00-99)
+                        </h3>
+                        <button onclick="clearSelection()" class="text-xs text-gray-400 hover:text-white underline">
+                            Limpiar selección
+                        </button>
+                    </div>
+                    <div id="number-grid" class="number-grid mb-6">
+                        <!-- Generated by JS -->
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-4 text-xs text-gray-400 justify-center">
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 border border-gray-600 rounded bg-transparent"></div>
+                            <span>Disponible</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded"></div>
+                            <span>Tu selección</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 bg-gray-800 rounded opacity-50" style="text-decoration: line-through;"></div>
+                            <span>Vendido</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 border-2 border-yellow-500 rounded bg-transparent"></div>
+                            <span>Tu compra</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sunday Special Notice -->
+                <div class="mt-6 glass-panel rounded-2xl p-6 border border-green-500/30 bg-green-500/5">
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 text-xl flex-shrink-0">
+                            <i class="fas fa-gift"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-green-400 mb-1">🎁 DOMINGO DE FIDELIDAD</h4>
+                            <p class="text-sm text-gray-300 mb-2">Cada domingo premiamos a los 3 compradores más fieles de la semana:</p>
+                            <div class="flex gap-4 text-sm">
+                                <span class="text-brand-gold">🥇 1°: $100.000</span>
+                                <span class="text-gray-400">🥈 2°: $50.000</span>
+                                <span class="text-gray-400">🥉 3°: $50.000</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">En caso de empate, se divide el premio. ¡Entre más compres, más cerca estás!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Checkout Panel -->
+            <div class="lg:col-span-1">
+                <div class="glass-panel rounded-2xl p-6 sticky top-24 border border-white/10">
+                    <h3 class="font-display text-2xl mb-4">TU COMPRA</h3>
+                    
+                    <!-- Selected Numbers -->
+                    <div id="selected-container" class="mb-4">
+                        <p class="text-gray-400 text-sm mb-2">Números seleccionados:</p>
+                        <div id="selected-numbers" class="flex flex-wrap gap-2 min-h-[40px]">
+                            <span class="text-gray-600 text-sm italic">Ninguno seleccionado</span>
+                        </div>
+                    </div>
+
+                    <!-- Price -->
+                    <div class="border-t border-white/10 pt-4 mb-6">
+                        <div class="flex justify-between mb-2 text-sm">
+                            <span class="text-gray-400">Precio unitario</span>
+                            <span>$10.000</span>
+                        </div>
+                        <div class="flex justify-between mb-2 text-sm">
+                            <span class="text-gray-400">Cantidad</span>
+                            <span id="quantity-display" class="font-bold">0</span>
+                        </div>
+                        <div class="flex justify-between text-2xl font-bold text-brand-gold font-display">
+                            <span>TOTAL</span>
+                            <span id="total-price">$0</span>
+                        </div>
+                    </div>
+
+                    <!-- Payment Methods -->
+                    <div class="mb-6">
+                        <p class="text-sm text-gray-400 mb-3">Método de pago:</p>
+                        
+                        <div class="space-y-3">
+                            <div class="payment-option bg-nequi/10 border border-nequi/30 rounded-lg p-4 cursor-pointer hover:bg-nequi/20 transition" onclick="selectPayment('nequi')">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-nequi rounded-lg flex items-center justify-center text-white font-bold">N</div>
+                                    <div class="flex-1">
+                                        <div class="font-bold text-white">Nequi</div>
+                                        <div class="text-xs text-gray-400">300 765 7063</div>
+                                    </div>
+                                    <input type="radio" name="payment" value="nequi" class="w-5 h-5 accent-nequi">
+                                </div>
+                            </div>
+                            
+                            <div class="payment-option bg-bancolombia/10 border border-bancolombia/30 rounded-lg p-4 cursor-pointer hover:bg-bancolombia/20 transition" onclick="selectPayment('bancolombia')">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-bancolombia rounded-lg flex items-center justify-center text-black font-bold">B</div>
+                                    <div class="flex-1">
+                                        <div class="font-bold text-white">Bancolombia</div>
+                                        <div class="text-xs text-gray-400">Ahorros: 02400015865</div>
+                                    </div>
+                                    <input type="radio" name="payment" value="bancolombia" class="w-5 h-5 accent-bancolombia">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="pay-btn" onclick="showPaymentDetails()" disabled 
+                        class="w-full bg-gray-800 text-gray-500 font-bold py-4 rounded-xl transition-all duration-300 cursor-not-allowed border border-gray-700">
+                        Selecciona números para continuar
+                    </button>
+                    
+                    <div class="mt-4 p-3 bg-white/5 rounded-lg border border-white/10">
+                        <p class="text-xs text-gray-400 text-center">
+                            <i class="fas fa-shield-alt text-brand-gold mr-1"></i>
+                            Una vez confirmado el pago, tus números quedan reservados inmediatamente.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ranking Section -->
+        <section id="ranking" class="mt-16 max-w-4xl mx-auto">
+            <h3 class="font-display text-3xl text-center mb-2">RANKING SEMANAL</h3>
+            <p class="text-center text-gray-400 mb-8 text-sm">Los 3 primeros ganan premios especiales el domingo</p>
+            
+            <div class="glass-panel rounded-2xl overflow-hidden border border-white/10">
+                <div class="bg-gradient-to-r from-brand-gold/20 to-transparent p-4 border-b border-white/10">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-brand-gold"><i class="fas fa-crown mr-2"></i>TOP COMPRADORES</span>
+                        <span class="text-xs text-gray-400">Actualizado: <span id="last-update">Ahora</span></span>
+                    </div>
+                </div>
+                <div id="ranking-list" class="divide-y divide-white/5">
+                    <!-- Generated by JS -->
+                    <div class="p-8 text-center text-gray-500">
+                        Aún no hay compras esta semana. ¡Sé el primero!
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Winners History -->
+        <section id="ganadores" class="mt-16 max-w-4xl mx-auto">
+            <h3 class="font-display text-3xl text-center mb-8">HISTORIAL DE GANADORES</h3>
+            <div class="glass-panel rounded-2xl overflow-hidden border border-white/10">
+                <table class="w-full">
+                    <thead class="bg-white/5">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase">Fecha</th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase">Paisita Noche</th>
+                            <th class="px-6 py-4 text-center text-xs font-bold text-gray-400 uppercase">Ganadores</th>
+                            <th class="px-6 py-4 text-right text-xs font-bold text-gray-400 uppercase">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5 text-sm" id="winners-history">
+                        <tr>
+                            <td class="px-6 py-4 text-gray-400">17 Feb 2026</td>
+                            <td class="px-6 py-4 font-mono text-brand-gold">4567</td>
+                            <td class="px-6 py-4">
+                                <div class="flex justify-center gap-2">
+                                    <span class="bg-yellow-500/20 text-yellow-400 px-2 py-1 rounded text-xs">67: $500k</span>
+                                    <span class="bg-blue-500/20 text-blue-400 px-2 py-1 rounded text-xs">45: $75k</span>
+                                    <span class="bg-purple-500/20 text-purple-400 px-2 py-1 rounded text-xs">56: $75k</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-right font-bold text-brand-gold">$650.000</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Payment Modal -->
+    <div id="payment-modal" class="fixed inset-0 bg-black/95 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl max-w-md w-full p-6 relative border border-brand-gold/30 shadow-2xl shadow-brand-gold/10">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            
+            <div id="modal-content">
+                <!-- Injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="admin-panel" class="hidden fixed inset-0 bg-brand-black z-50 overflow-y-auto">
+        <div class="container mx-auto px-4 py-8 max-w-4xl">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="font-display text-3xl text-brand-gold">PANEL DE CONTROL</h2>
+                    <p class="text-gray-400 text-sm">Administración de sorteos Paisita Noche</p>
+                </div>
+                <button onclick="toggleAdmin()" class="text-gray-400 hover:text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Lottery Result Input - CORREGIDO A 4 CIFRAS -->
+            <div class="glass-panel rounded-2xl p-6 mb-6 border border-paisita/30 bg-paisita/5">
+                <h3 class="font-bold text-paisita mb-4 flex items-center gap-2">
+                    <i class="fas fa-ticket-alt"></i>
+                    RESULTADO PAISITA NOCHE (4 CIFRAS)
+                </h3>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Número ganador (4 cifras):</label>
+                        <input type="text" id="lottery-number" maxlength="4" placeholder="4567" 
+                            class="lottery-input w-full text-5xl p-4 rounded-xl text-center bg-black/50 border-2 border-paisita/50 focus:outline-none focus:border-paisita">
+                        <p class="text-xs text-gray-500 mt-2">
+                            Ejemplo: Si sale <span class="text-brand-gold">4567</span> → 
+                            <br>🥇 Últimas 2: <span class="text-brand-gold">67</span> | 
+                            🥈 Primeras 2: <span class="text-blue-400">45</span> | 
+                            🥉 Medio: <span class="text-purple-400">56</span>
+                        </p>
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <button onclick="processLotteryResult()" class="w-full bg-paisita hover:bg-red-700 text-white font-bold py-4 rounded-xl transition mb-2">
+                            <i class="fas fa-check-circle mr-2"></i>PROCESAR RESULTADO
+                        </button>
+                        <p class="text-xs text-gray-400 text-center">Esto determinará los 3 ganadores según los números vendidos</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 mb-6">
+                <div class="glass-panel rounded-xl p-6">
+                    <h3 class="font-bold mb-4 text-brand-gold">Estadísticas Hoy</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between border-b border-white/5 pb-2">
+                            <span class="text-gray-400">Números vendidos</span>
+                            <span class="text-white font-bold" id="admin-sold">0/100</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white/5 pb-2">
+                            <span class="text-gray-400">Recaudación total</span>
+                            <span class="text-brand-gold font-bold" id="admin-revenue">$0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Premios a entregar</span>
+                            <span class="text-white font-bold">$650.000</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-xl p-6">
+                    <h3 class="font-bold mb-4 text-green-400">Ranking Semanal (Admin)</h3>
+                    <div id="admin-ranking" class="space-y-2 text-sm max-h-40 overflow-y-auto">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-xl p-6 mb-6">
+                <h3 class="font-bold mb-4">Números Vendidos Hoy</h3>
+                <div id="admin-sold-list" class="flex flex-wrap gap-2">
+                    <!-- Generated by JS -->
+                </div>
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="resetDay()" class="flex-1 bg-red-500/20 text-red-400 border border-red-500/50 font-bold py-3 rounded-lg hover:bg-red-500/30 transition">
+                    <i class="fas fa-redo mr-2"></i>Reiniciar Día (Nuevo Sorteo)
+                </button>
+                <button onclick="resetWeek()" class="flex-1 bg-orange-500/20 text-orange-400 border border-orange-500/50 font-bold py-3 rounded-lg hover:bg-orange-500/30 transition">
+                    <i class="fas fa-calendar-week mr-2"></i>Nueva Semana (Reset Ranking)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Winner Announcement Modal -->
+    <div id="winner-modal" class="fixed inset-0 bg-black/95 backdrop-blur-md z-[60] hidden flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-8 relative border-2 border-brand-gold/50 shadow-2xl shadow-brand-gold/20 text-center">
+            <div class="absolute -top-10 left-1/2 transform -translate-x-1/2 text-6xl animate-bounce">
+                🎉
+            </div>
+            
+            <h2 class="font-display text-5xl mb-2 gold-gradient">¡TENEMOS GANADORES!</h2>
+            <p class="text-gray-400 mb-6">Resultado Paisita Noche: <span id="result-number" class="text-3xl font-mono text-brand-gold font-bold"></span></p>
+            
+            <div class="grid md:grid-cols-3 gap-4 mb-8" id="winners-display">
+                <!-- Generated by JS -->
+            </div>
+
+            <button onclick="closeWinnerModal()" class="bg-brand-gold text-black font-bold px-8 py-3 rounded-full hover:bg-brand-gold-hover transition">
+                Cerrar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let selectedNumbers = [];
+        let soldNumbers = JSON.parse(localStorage.getItem('soldNumbers')) || [];
+        let myNumbers = JSON.parse(localStorage.getItem('myNumbers')) || [];
+        let weeklyBuyers = JSON.parse(localStorage.getItem('weeklyBuyers')) || {};
+        let selectedPayment = null;
+        const PRICE_PER_NUMBER = 10000;
+        let currentUser = "Usuario_" + Math.floor(Math.random() * 1000);
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderNumbers();
+            updateStats();
+            updateRanking();
+            startCountdown();
+            checkUrlParams();
+        });
+
+        function renderNumbers() {
+            const grid = document.getElementById('number-grid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < 100; i++) {
+                const num = i.toString().padStart(2, '0');
+                const isSold = soldNumbers.includes(num);
+                const isSelected = selectedNumbers.includes(num);
+                const isMine = myNumbers.includes(num);
+                
+                const div = document.createElement('div');
+                div.className = `number-card aspect-square rounded-lg flex items-center justify-center font-bold text-sm md:text-base border ${isSold ? 'sold border-gray-800' : isSelected ? 'selected border-yellow-500' : isMine ? 'my-number border-yellow-500/50 bg-yellow-500/10 text-yellow-400' : 'bg-white/5 border-white/10 hover:border-yellow-500/50'}`;
+                div.textContent = num;
+                
+                if (!isSold) {
+                    div.onclick = () => toggleNumber(num);
+                }
+                
+                if (isMine) {
+                    div.title = "¡Este número es tuyo!";
+                }
+                
+                grid.appendChild(div);
+            }
+        }
+
+        function toggleNumber(num) {
+            if (soldNumbers.includes(num)) return;
+            
+            if (selectedNumbers.includes(num)) {
+                selectedNumbers = selectedNumbers.filter(n => n !== num);
+            } else {
+                selectedNumbers.push(num);
+            }
+            
+            renderNumbers();
+            updateCheckout();
+        }
+
+        function clearSelection() {
+            selectedNumbers = [];
+            renderNumbers();
+            updateCheckout();
+        }
+
+        function updateCheckout() {
+            const container = document.getElementById('selected-numbers');
+            const quantity = document.getElementById('quantity-display');
+            const total = document.getElementById('total-price');
+            const payBtn = document.getElementById('pay-btn');
+            
+            if (selectedNumbers.length === 0) {
+                container.innerHTML = '<span class="text-gray-600 text-sm italic">Ninguno seleccionado</span>';
+                payBtn.disabled = true;
+                payBtn.className = 'w-full bg-gray-800 text-gray-500 font-bold py-4 rounded-xl transition-all duration-300 cursor-not-allowed border border-gray-700';
+                payBtn.innerHTML = 'Selecciona números para continuar';
+            } else {
+                container.innerHTML = selectedNumbers.map(n => 
+                    `<span class="bg-brand-gold text-black px-3 py-1 rounded-full text-sm font-bold flex items-center gap-2 animate-pulse">
+                        ${n} <button onclick="event.stopPropagation(); toggleNumber('${n}')" class="hover:text-red-600"><i class="fas fa-times"></i></button>
+                    </span>`
+                ).join('');
+                
+                payBtn.disabled = false;
+                payBtn.className = 'w-full bg-gradient-to-r from-brand-gold to-yellow-600 text-black font-bold py-4 rounded-xl transition-all duration-300 hover:shadow-lg hover:shadow-yellow-500/50 pulse-gold transform hover:scale-105';
+                payBtn.innerHTML = '<i class="fas fa-bolt mr-2"></i>CONFIRMAR COMPRA';
+            }
+            
+            quantity.textContent = selectedNumbers.length;
+            total.textContent = `$${(selectedNumbers.length * PRICE_PER_NUMBER).toLocaleString()}`;
+        }
+
+        function selectPayment(method) {
+            selectedPayment = method;
+            document.querySelectorAll('.payment-option').forEach(opt => {
+                opt.classList.remove('ring-2', 'ring-brand-gold', 'bg-white/10');
+            });
+            event.currentTarget.classList.add('ring-2', 'ring-brand-gold', 'bg-white/10');
+            event.currentTarget.querySelector('input').checked = true;
+        }
+
+        function showPaymentDetails() {
+            if (selectedNumbers.length === 0) return;
+            if (!selectedPayment) {
+                alert('Por favor selecciona un método de pago (Nequi o Bancolombia)');
+                return;
+            }
+            
+            const modal = document.getElementById('payment-modal');
+            const content = document.getElementById('modal-content');
+            const total = selectedNumbers.length * PRICE_PER_NUMBER;
+            
+            let paymentInfo = '';
+            
+            if (selectedPayment === 'nequi') {
+                paymentInfo = `
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 bg-nequi rounded-full flex items-center justify-center mx-auto mb-4 text-white text-3xl shadow-lg shadow-purple-500/30">
+                            <i class="fas fa-mobile-alt"></i>
+                        </div>
+                        <h3 class="font-display text-3xl mb-1">PAGO CON NEQUI</h3>
+                        <p class="text-gray-400 text-sm">Transfiere el monto exacto</p>
+                    </div>
+                    
+                    <div class="bg-black/50 rounded-xl p-6 mb-6 border border-nequi/30">
+                        <div class="text-center mb-4">
+                            <div class="text-sm text-gray-400 mb-1">Número Nequi</div>
+                            <div class="text-3xl font-bold text-white font-mono tracking-wider">300 765 7063</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-sm text-gray-400 mb-1">Total a transferir</div>
+                            <div class="text-4xl font-bold text-brand-gold font-display">$${total.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4 mb-6">
+                        <p class="text-sm text-yellow-200 text-center">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>
+                            Después de transferir, envía el comprobante por WhatsApp para activación inmediata
+                        </p>
+                    </div>
+                    
+                    <button onclick="confirmPayment()" class="w-full bg-nequi hover:bg-purple-700 text-white font-bold py-4 rounded-xl transition mb-3">
+                        <i class="fas fa-check mr-2"></i>YA REALICÉ EL PAGO
+                    </button>
+                    
+                    <a href="https://wa.me/573007657063?text=Hola!%20Acabo%20de%20comprar%20los%20números:%20${selectedNumbers.join(',')}%20por%20$${total}" 
+                       target="_blank" class="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition text-center">
+                        <i class="fab fa-whatsapp mr-2"></i>ENVIAR COMPROBANTE
+                    </a>
+                `;
+            } else {
+                paymentInfo = `
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 bg-bancolombia rounded-full flex items-center justify-center mx-auto mb-4 text-black text-3xl shadow-lg shadow-yellow-500/30">
+                            <i class="fas fa-university"></i>
+                        </div>
+                        <h3 class="font-display text-3xl mb-1 text-bancolombia">BANCOLOMBIA</h3>
+                        <p class="text-gray-400 text-sm">Transferencia a cuenta de ahorros</p>
+                    </div>
+                    
+                    <div class="bg-black/50 rounded-xl p-6 mb-6 border border-bancolombia/30">
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <div class="text-sm text-gray-400 mb-1">Cuenta de Ahorros</div>
+                                <div class="text-2xl font-bold text-white font-mono">024 000158 65</div>
+                            </div>
+                            <div class="text-center border-t border-white/10 pt-4">
+                                <div class="text-sm text-gray-400 mb-1">O por llave Nequi</div>
+                                <div class="text-2xl font-bold text-bancolombia font-mono">300 765 7063</div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-4 pt-4 border-t border-white/10">
+                            <div class="text-sm text-gray-400 mb-1">Total a transferir</div>
+                            <div class="text-4xl font-bold text-brand-gold font-display">$${total.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4 mb-6">
+                        <p class="text-sm text-yellow-200 text-center">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>
+                            Después de transferir, envía el comprobante por WhatsApp para activación inmediata
+                        </p>
+                    </div>
+                    
+                    <button onclick="confirmPayment()" class="w-full bg-bancolombia hover:bg-yellow-500 text-black font-bold py-4 rounded-xl transition mb-3">
+                        <i class="fas fa-check mr-2"></i>YA REALICÉ LA TRANSFERENCIA
+                    </button>
+                    
+                    <a href="https://wa.me/573007657063?text=Hola!%20Acabo%20de%20comprar%20los%20números:%20${selectedNumbers.join(',')}%20por%20$${total}%20por%20Bancolombia" 
+                       target="_blank" class="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition text-center">
+                        <i class="fab fa-whatsapp mr-2"></i>ENVIAR COMPROBANTE
+                    </a>
+                `;
+            }
+            
+            content.innerHTML = paymentInfo;
+            modal.classList.remove('hidden');
+        }
+
+        function confirmPayment() {
+            const content = document.getElementById('modal-content');
+            content.innerHTML = `
+                <div class="text-center py-8">
+                    <div class="w-16 h-16 border-4 border-brand-gold border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <h3 class="font-display text-xl mb-2">Verificando...</h3>
+                    <p class="text-gray-400 text-sm">Validando tu compra</p>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                // Update sold numbers
+                soldNumbers = [...soldNumbers, ...selectedNumbers];
+                myNumbers = [...myNumbers, ...selectedNumbers];
+                
+                // Update weekly ranking
+                if (!weeklyBuyers[currentUser]) {
+                    weeklyBuyers[currentUser] = 0;
+                }
+                weeklyBuyers[currentUser] += selectedNumbers.length;
+                
+                // Save to localStorage
+                localStorage.setItem('soldNumbers', JSON.stringify(soldNumbers));
+                localStorage.setItem('myNumbers', JSON.stringify(myNumbers));
+                localStorage.setItem('weeklyBuyers', JSON.stringify(weeklyBuyers));
+                
+                content.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4 text-white text-3xl winner-glow">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <h3 class="font-display text-3xl mb-2 text-brand-gold">¡COMPRA EXITOSA!</h3>
+                        <p class="text-gray-400 mb-6">Tus números están reservados</p>
+                        
+                        <div class="bg-white/5 rounded-xl p-4 mb-6">
+                            <div class="text-sm text-gray-400 mb-2">Tus números afortunados:</div>
+                            <div class="flex justify-center gap-2 flex-wrap">
+                                ${selectedNumbers.map(n => `<span class="bg-brand-gold text-black px-4 py-2 rounded-lg font-bold text-lg">${n}</span>`).join('')}
+                            </div>
+                        </div>
+                        
+                        <p class="text-xs text-gray-500 mb-4">Guarda esta página. El sorteo es esta noche con la Paisita Noche.</p>
+                        
+                        <button onclick="closeModal(); resetSelection();" class="w-full bg-brand-gold text-black font-bold py-3 rounded-xl hover:bg-brand-gold-hover transition">
+                            ¡ENTENDIDO!
+                        </button>
+                    </div>
+                `;
+                
+                createConfetti();
+                updateStats();
+                updateRanking();
+                renderNumbers();
+            }, 1500);
+        }
+
+        function closeModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+        }
+
+        function resetSelection() {
+            selectedNumbers = [];
+            selectedPayment = null;
+            document.querySelectorAll('.payment-option').forEach(opt => {
+                opt.classList.remove('ring-2', 'ring-brand-gold', 'bg-white/10');
+            });
+            document.querySelectorAll('input[name="payment"]').forEach(input => input.checked = false);
+            updateCheckout();
+        }
+
+        function updateStats() {
+            const sold = soldNumbers.length;
+            const available = 100 - sold;
+            const percentage = (sold / 100) * 100;
+            
+            document.getElementById('sold-count').textContent = sold;
+            document.getElementById('available-count').textContent = available;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            
+            // Admin stats
+            document.getElementById('admin-sold').textContent = `${sold}/100`;
+            document.getElementById('admin-revenue').textContent = `$${(sold * PRICE_PER_NUMBER).toLocaleString()}`;
+            document.getElementById('admin-sold-list').innerHTML = soldNumbers.map(n => 
+                `<span class="bg-brand-gold text-black px-2 py-1 rounded text-xs font-bold">${n}</span>`
+            ).join('') || '<span class="text-gray-500 text-sm">Ninguno</span>';
+        }
+
+        function updateRanking() {
+            const sortedBuyers = Object.entries(weeklyBuyers)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+            
+            const rankingList = document.getElementById('ranking-list');
+            const adminRanking = document.getElementById('admin-ranking');
+            
+            if (sortedBuyers.length === 0) {
+                rankingList.innerHTML = '<div class="p-8 text-center text-gray-500">Aún no hay compras esta semana. ¡Sé el primero!</div>';
+                adminRanking.innerHTML = '<div class="text-gray-500">Sin datos</div>';
+                return;
+            }
+            
+            const medals = ['🥇', '🥈', '🥉', '4°', '5°', '6°', '7°', '8°', '9°', '10°'];
+            const colors = ['text-brand-gold', 'text-gray-300', 'text-orange-400', 'text-gray-500'];
+            
+            rankingList.innerHTML = sortedBuyers.map((buyer, index) => `
+                <div class="ranking-item flex items-center justify-between p-4 ${index < 3 ? 'bg-white/5' : ''}">
+                    <div class="flex items-center gap-4">
+                        <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center font-bold ${colors[index] || 'text-gray-500'} text-sm">
+                            ${medals[index]}
+                        </div>
+                        <div>
+                            <div class="font-bold ${index < 3 ? 'text-white' : 'text-gray-400'}">${buyer[0]}</div>
+                            <div class="text-xs text-gray-500">${buyer[1]} números comprados</div>
+                        </div>
+                    </div>
+                    ${index < 3 ? `<div class="text-xs font-bold ${colors[index]}">$${index === 0 ? '100K' : '50K'}</div>` : ''}
+                </div>
+            `).join('');
+            
+            adminRanking.innerHTML = sortedBuyers.map((buyer, index) => `
+                <div class="flex justify-between items-center p-2 bg-white/5 rounded">
+                    <span class="${index < 3 ? 'text-brand-gold font-bold' : ''}">${index + 1}. ${buyer[0]}</span>
+                    <span class="text-gray-400">${buyer[1]} nums</span>
+                </div>
+            `).join('');
+        }
+
+        function startCountdown() {
+            const endOfDay = new Date();
+            endOfDay.setHours(23, 0, 0, 0);
+            
+            setInterval(() => {
+                const now = new Date();
+                const diff = endOfDay - now;
+                
+                if (diff <= 0) {
+                    document.getElementById('hours').textContent = '00';
+                    document.getElementById('minutes').textContent = '00';
+                    document.getElementById('seconds').textContent = '00';
+                    return;
+                }
+                
+                const hours = Math.floor(diff / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                
+                document.getElementById('hours').textContent = hours.toString().padStart(2, '0');
+                document.getElementById('minutes').textContent = minutes.toString().padStart(2, '0');
+                document.getElementById('seconds').textContent = seconds.toString().padStart(2, '0');
+            }, 1000);
+        }
+
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                confetti.style.backgroundColor = ['#FFD700', '#FFA500', '#FFFFFF', '#6F00FF'][Math.floor(Math.random() * 4)];
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+
+        // Admin Functions
+        function toggleAdmin() {
+            const panel = document.getElementById('admin-panel');
+            panel.classList.toggle('hidden');
+            updateStats();
+        }
+
+        function toggleMobileMenu() {
+            alert('Menú: Usa los enlaces directos o accede a /#admin para el panel de control');
+        }
+
+        // CORREGIDO: Procesar resultado de 4 cifras
+        function processLotteryResult() {
+            const input = document.getElementById('lottery-number').value;
+            
+            if (input.length !== 4 || !/^\d{4}$/.test(input)) {
+                alert('Por favor ingresa un número de 4 cifras válido (ejemplo: 4567)');
+                return;
+            }
+            
+            // Extraer cifras para lotería de 4 números: ABCD
+            // Últimas 2: CD | Primeras 2: AB | Medio: BC
+            const lastTwo = input.slice(-2);      // Cifras 3-4 (posiciones 2-3)
+            const firstTwo = input.slice(0, 2);   // Cifras 1-2 (posiciones 0-1)
+            const middleTwo = input.slice(1, 3);  // Cifras 2-3 (posiciones 1-2)
+            
+            // Find winners
+            const winners = {
+                first: soldNumbers.includes(lastTwo) ? lastTwo : null,
+                second: soldNumbers.includes(firstTwo) ? firstTwo : null,
+                third: soldNumbers.includes(middleTwo) ? middleTwo : null
+            };
+            
+            // Show winners modal
+            showWinners(input, winners, lastTwo, firstTwo, middleTwo);
+            
+            // Save to history
+            saveToHistory(input, winners);
+        }
+
+        function showWinners(lotteryNumber, winners, lastTwo, firstTwo, middleTwo) {
+            const modal = document.getElementById('winner-modal');
+            const display = document.getElementById('winners-display');
+            document.getElementById('result-number').textContent = lotteryNumber;
+            
+            const prizes = [
+                { type: 'first', num: winners.first, prize: '$500.000', color: 'yellow', label: `Últimas 2: ${lastTwo}` },
+                { type: 'second', num: winners.second, prize: '$75.000', color: 'blue', label: `Primeras 2: ${firstTwo}` },
+                { type: 'third', num: winners.third, prize: '$75.000', color: 'purple', label: `Del medio: ${middleTwo}` }
+            ];
+            
+            display.innerHTML = prizes.map(p => `
+                <div class="bg-${p.color}-500/10 border border-${p.color}-500/30 rounded-xl p-4 ${p.num ? 'winner-glow' : 'opacity-50'}">
+                    <div class="text-xs text-gray-400 mb-1">${p.label}</div>
+                    <div class="text-4xl font-bold text-${p.color}-400 font-display mb-2">${p.num || 'XX'}</div>
+                    <div class="text-lg font-bold text-white">${p.prize}</div>
+                    <div class="text-xs ${p.num ? 'text-green-400' : 'text-red-400'} mt-1">
+                        ${p.num ? '¡Hay ganador!' : 'No vendido'}
+                    </div>
+                </div>
+            `).join('');
+            
+            modal.classList.remove('hidden');
+            createConfetti();
+        }
+
+        function closeWinnerModal() {
+            document.getElementById('winner-modal').classList.add('hidden');
+        }
+
+        function saveToHistory(number, winners) {
+            console.log('Saving to history:', { number, winners, date: new Date() });
+        }
+
+        function resetDay() {
+            if (confirm('¿Reiniciar para nuevo sorteo? Se limpiarán los números vendidos para el día de hoy.')) {
+                soldNumbers = [];
+                myNumbers = [];
+                localStorage.removeItem('soldNumbers');
+                localStorage.removeItem('myNumbers');
+                updateStats();
+                renderNumbers();
+                alert('Nuevo sorteo iniciado. ¡La venta comienza de cero!');
+            }
+        }
+
+        function resetWeek() {
+            if (confirm('¿Iniciar nueva semana? Se reiniciará el ranking de compradores.')) {
+                weeklyBuyers = {};
+                localStorage.removeItem('weeklyBuyers');
+                updateRanking();
+                alert('Ranking semanal reiniciado.');
+            }
+        }
+
+        function checkUrlParams() {
+            if (window.location.hash === '#admin') {
+                toggleAdmin();
+            }
+        }
+
+        // Close modals on outside click
+        document.getElementById('payment-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+        
+        document.getElementById('winner-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeWinnerModal();
+        });
+    </script>
+</body>
+</html>
